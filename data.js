@@ -155,6 +155,27 @@
       try {
         await this.api('POST', this.ws() + `/range(address='A${insertRow}:A${end}')/merge`, { across: false });
       } catch (_) { /* label still written; merge is cosmetic */ }
+      await this.formatWeek(insertRow, end);
+    }
+
+    // New rows copy the style of the row above (the old Saturday), so
+    // restore the week-block look: thin lines between days, a medium line
+    // above Sunday and below Saturday, no leftover highlight, rows sized
+    // to fit. Formatting problems never block saving.
+    async formatWeek(start, end) {
+      const lastCol = this.lastCol || 'AF';
+      const block = `B${start}:${lastCol}${end}`;
+      const fmt = (path, method, body) =>
+        this.api(method, this.ws() + `/range(address='${block}')/format${path}`, body).catch(() => null);
+      await fmt('/fill/clear', 'POST', {});
+      await fmt('/font', 'PATCH', { color: '#000000', bold: false });
+      await fmt('/borders/InsideHorizontal', 'PATCH', { style: 'Continuous', weight: 'Thin', color: '#000000' });
+      await fmt('/borders/EdgeTop', 'PATCH', { style: 'Continuous', weight: 'Medium', color: '#000000' });
+      await fmt('/borders/EdgeBottom', 'PATCH', { style: 'Continuous', weight: 'Medium', color: '#000000' });
+      const col = `A${start}:A${end}`;
+      await this.api('PATCH', this.ws() + `/range(address='${col}')/format/borders/EdgeTop`, { style: 'Continuous', weight: 'Medium', color: '#000000' }).catch(() => null);
+      await this.api('PATCH', this.ws() + `/range(address='${col}')/format/borders/EdgeBottom`, { style: 'Continuous', weight: 'Medium', color: '#000000' }).catch(() => null);
+      await this.api('POST', this.ws() + `/range(address='${start}:${end}')/format/autofitRows`, {}).catch(() => null);
     }
   }
 

@@ -145,6 +145,7 @@
     let guard = 0;
     while (!m.byDate[iso] && guard++ < 8) {
       const startISO = S.addDays(m.lastDay.iso, 1);
+      state.backend.lastCol = m.lastCol;
       await state.backend.addWeek(m.lastDay.row + 1, startISO, S.weekLabel(startISO, m.event));
       const range = await state.backend.loadRange(state.filePath, state.sheetName);
       m = state.model = S.parseSheet(range, DEFS);

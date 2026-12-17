@@ -1,5 +1,5 @@
 // Bump VERSION on every release so phones pick up the new app.
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.0.2';
 const CACHE = 'checkin-' + VERSION;
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'config.js', 'fields.js', 'sheet.js', 'data.js',
   'vendor/msal-browser.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
