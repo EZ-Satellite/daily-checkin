@@ -1,0 +1,17 @@
+# Daily Check-in
+
+A phone-first web app (installable on iPhone via Share > Add to Home Screen) that logs daily check-ins straight into an Excel tracker in OneDrive through Microsoft Graph.
+
+- No server and no database: the app runs in the browser and writes to the workbook directly.
+- Permissions: `Files.ReadWrite` only (OneDrive files). Revoke at https://account.live.com/consent/Manage.
+- Columns come from the sheet's header row, so new columns added in Excel show up automatically. Labels, units and grouping live in `fields.js`.
+- Offline: saves made without a connection are kept on the phone and synced later.
+- Demo mode with sample data: add `?demo` to the URL, or leave `clientId` empty in `config.js`.
+
+## Files
+- `config.js` – client ID, file path, tab name, version
+- `fields.js` – how each column is shown
+- `sheet.js` – parses the sheet layout (pure functions)
+- `data.js` – Microsoft Graph backend and demo backend
+- `app.js`, `app.css`, `index.html` – the UI
+- `sw.js` – offline cache. Bump `VERSION` on every release so phones update.
