@@ -4,7 +4,7 @@ window.APP_CONFIG = {
 
   // Application (client) ID from the Microsoft Entra app registration.
   // Leave empty to run in demo mode with sample data.
-  clientId: '',
+  clientId: '2453da8d-bbe3-4160-ab69-03b91aa4e38a',
   authority: 'https://login.microsoftonline.com/common',
 
   // Least privilege: OneDrive files only. No mail, contacts or calendar.
