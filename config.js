@@ -1,6 +1,6 @@
 // App settings. Safe to publish: nothing here is secret.
 window.APP_CONFIG = {
-  version: '1.0.0',
+  version: '1.0.1',
 
   // Application (client) ID from the Microsoft Entra app registration.
   // Leave empty to run in demo mode with sample data.
