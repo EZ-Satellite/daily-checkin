@@ -42,10 +42,47 @@
       });
       await this.pca.initialize();
       const res = await this.pca.handleRedirectPromise({ navigateToLoginRequestUrl: false });
-      if (res && res.account) this.pca.setActiveAccount(res.account);
-      this.account = this.pca.getActiveAccount() || this.pca.getAllAccounts()[0] || null;
-      if (this.account) this.pca.setActiveAccount(this.account);
-      return { signedIn: !!this.account, name: this.account && (this.account.name || this.account.username) };
+      if (res && res.account) {
+        localStorage.setItem('pc.account', res.account.homeAccountId);
+        sessionStorage.removeItem('pc.resuming');
+      }
+      const mine = localStorage.getItem('pc.account');
+      this.account = mine
+        ? this.pca.getAllAccounts().find((a) => a.homeAccountId === mine) || null
+        : this.pca.getActiveAccount() || this.pca.getAllAccounts()[0] || null; // signed in before v1.1.0
+      if (this.account) localStorage.setItem('pc.account', this.account.homeAccountId);
+      if (this.account) {
+        this.pca.setActiveAccount(this.account);
+        localStorage.setItem('pc.hint', JSON.stringify({ user: this.account.username, tenant: this.account.tenantId }));
+      }
+      const hint = this.hint();
+      return {
+        signedIn: !!this.account,
+        known: hint && hint.user,
+        name: this.account ? this.account.name || this.account.username : hint && hint.user,
+      };
+    }
+
+    // Who signed in here last. MSAL forgets the account when the app is fully
+    // closed (unless Microsoft reports "Keep me signed in"), and Microsoft
+    // ends a web app's sign-in after 24 hours. Knowing the name lets us go
+    // back through Microsoft without the account picker; if the person chose
+    // to stay signed in there, it usually returns with nothing to type.
+    hint() {
+      try { return JSON.parse(localStorage.getItem('pc.hint')); } catch (_) { return null; }
+    }
+
+    // Tried once per opening, so a problem at Microsoft cannot cause a loop.
+    canResume() { return !!this.hint() && !sessionStorage.getItem('pc.resuming'); }
+
+    async resume() {
+      const hint = this.hint();
+      sessionStorage.setItem('pc.resuming', '1');
+      if (this.onLeave) this.onLeave();
+      const req = { scopes: this.cfg.scopes, loginHint: hint.user };
+      if (hint.tenant === '9188040d-6c67-4c5b-b112-36a304b66dad') req.domainHint = 'consumers';
+      await this.pca.loginRedirect(req);
+      return new Promise(() => {}); // page is leaving
     }
 
     signIn() {
@@ -55,17 +92,20 @@
     async signOut() {
       localStorage.removeItem('pc.itemId');
       localStorage.removeItem('pc.itemPath');
+      localStorage.removeItem('pc.account');
+      localStorage.removeItem('pc.hint');
       await this.pca.logoutRedirect({ account: this.account, postLogoutRedirectUri: this.redirectUri });
     }
 
     async token(force) {
+      if (!navigator.onLine) throw new TypeError('No connection');
+      if (!this.account) return this.resume();
       try {
         const r = await this.pca.acquireTokenSilent({ scopes: this.cfg.scopes, account: this.account, forceRefresh: !!force });
         return r.accessToken;
       } catch (e) {
         if (e instanceof msal.InteractionRequiredAuthError || /interaction_required|login_required|consent_required/.test(e.errorCode || '')) {
-          await this.pca.acquireTokenRedirect({ scopes: this.cfg.scopes, account: this.account });
-          return new Promise(() => {}); // page is leaving
+          return this.resume();
         }
         throw e;
       }
